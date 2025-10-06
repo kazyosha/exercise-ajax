@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Student List</title>
+</head>
+<body>
+<h1>Student List</h1>
+<form action="">
+    <input type="search" name="q" id="q">
+    <button type="submit">Search</button>
+</form>
+<a th:href="@{/students/create}">Create a student</a>
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Email</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="student : ${students}">
+        <td th:text="${student.id}">1</td>
+        <td th:text="${student.name}">John Doe</td>
+        <td th:text="${student.dateOfBirth}"></td>
+        <td th:text="${student.email}">anhnbt.it@gmail.com</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

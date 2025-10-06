@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Danh sách sinh viên</title>
+    <link rel="stylesheet" href="//cdn.datatables.net/2.3.4/css/dataTables.dataTables.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+</head>
+<body class="container py-4">
+<h1 class="mb-3">Danh sách sinh viên</h1>
+<button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#createModal">Thêm sinh viên</button>
+
+<div id="content"></div>
+
+<footer id="footer" class="mt-4 text-center text-muted">&copy; CodeGym 2025</footer>
+
+<!-- Modal: Create Student -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-labelledby="createLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="createLabel">Thêm sinh viên</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Tên:</label>
+                    <input type="text" id="name" class="form-control" placeholder="Nhập tên sinh viên">
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email:</label>
+                    <input type="email" id="email" class="form-control" placeholder="Nhập email">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-primary" id="btnSave">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Edit Student -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="editLabel">Cập nhật sinh viên</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId">
+                <div class="mb-3">
+                    <label for="editName" class="form-label">Tên:</label>
+                    <input type="text" id="editName" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label for="editEmail" class="form-label">Email:</label>
+                    <input type="email" id="editEmail" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-success" id="btnUpdate">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JS Libraries -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
+<script src="//cdn.datatables.net/2.3.4/js/dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    $(document).ready(function () {
+
+        const createModal = new bootstrap.Modal(document.getElementById('createModal'));
+        const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+
+        function loadStudents() {
+            $.ajax({
+                type: "GET",
+                url: "/students/list",
+                success: function (students) {
+                    let html = `
+                        <table id="myTable" class="display table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Tên</th>
+                                    <th>Email</th>
+                                    <th>Hành động</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+                    students.forEach((std, index) => {
+                        html += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>${std.name}</td>
+                                <td>${std.email}</td>
+                                <td>
+                                    <button class="btn btn-warning btn-sm btn-edit" data-id="${std.id}">Sửa</button>
+                                     <button class="btn btn-danger btn-sm btn-delete" data-id="${std.id}">Xóa</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+
+                    html += `</tbody></table>`;
+                    $("#content").html(html);
+                    new DataTable('#myTable');
+
+                    $(".btn-edit").click(function () {
+                        const id = $(this).data("id");
+                        editStudent(id);
+                    });
+
+                    $(".btn-delete").click(function () {
+                        const id = $(this).data("id");
+                        deleteStudent(id);
+                    });
+                },
+                error: function () {
+                    Swal.fire("Lỗi", "Không thể tải danh sách sinh viên", "error");
+                }
+            });
+        }
+        loadStudents();
+
+        //Create
+        $("#btnSave").click(function () {
+            const name = $("#name").val().trim();
+            const email = $("#email").val().trim();
+
+            if (!name || !email) {
+                Swal.fire("Cảnh báo", "Vui lòng nhập đủ thông tin!", "warning");
+                return;
+            }
+            $.ajax({
+                type: "POST",
+                url: "/students/create",
+                data: JSON.stringify({ name, email }),
+                contentType: "application/json",
+                success: function () {
+                    Swal.fire("Thành công", "Thêm sinh viên thành công", "success")
+                        .then(() => {
+                            createModal.hide();
+                            loadStudents();
+                            $("#name, #email").val("");
+                        });
+                },
+                error: function () {
+                    Swal.fire("Lỗi", "Không thể thêm sinh viên", "error");
+                }
+            });
+        });
+
+        // Form Edit
+        function editStudent(id) {
+            $.ajax({
+                type: "GET",
+                url: "/students/detail/" + id,
+                success: function (student) {
+                    $("#editId").val(student.id);
+                    $("#editName").val(student.name);
+                    $("#editEmail").val(student.email);
+                    editModal.show();
+                },
+                error: function () {
+                    Swal.fire("Lỗi", "Không thể lấy thông tin sinh viên", "error");
+                }
+            });
+        }
+    //Update
+        $("#btnUpdate").click(function () {
+            const id = $("#editId").val();
+            const name = $("#editName").val().trim();
+            const email = $("#editEmail").val().trim();
+
+            if (!name || !email) {
+                Swal.fire("Cảnh báo", "Vui lòng nhập đủ thông tin!", "warning");
+                return;
+            }
+
+            $.ajax({
+                type: "PUT",
+                url: "/students/update/" + id,
+                data: JSON.stringify({ id, name, email }),
+                contentType: "application/json",
+                success: function () {
+                    Swal.fire("Thành công", "Cập nhật sinh viên thành công", "success")
+                        .then(() => {
+                            editModal.hide();
+                            loadStudents();
+                        });
+                },
+                error: function () {
+                    Swal.fire("Lỗi", "Cập nhật thất bại", "error");
+                }
+            });
+        });
+//Delete
+        function deleteStudent(id) {
+            Swal.fire({
+                title: "Bạn có chắc muốn xóa?",
+                text: "Dữ liệu sẽ bị mất vĩnh viễn!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Xóa",
+                cancelButtonText: "Hủy"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        type: "DELETE",
+                        url: "/students/delete/" + id,
+                        success: function () {
+                            Swal.fire("Đã xóa!", "Sinh viên đã được xóa thành công.", "success");
+                            loadStudents();
+                        },
+                        error: function () {
+                            Swal.fire("Lỗi", "Không thể xóa sinh viên", "error");
+                        }
+                    });
+                }
+            });
+        }
+
+    });
+</script>
+</body>
+</html>

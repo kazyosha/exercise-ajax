@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Student</title>
+</head>
+<body>
+<h1>Create Student</h1>
+<form action="" th:object="${student}" method="post">
+    <input type="hidden" th:field="*{id}">
+    <label for="name">Name:</label>
+    <input type="text" id="name" th:field="*{name}"><br><br>
+    <label for="dateOfBirth">Date of birth:</label>
+    <input type="text" id="dateOfBirth" th:field="*{dateOfBirth}"><br><br>
+    <label for="email">Email:</label>
+    <input type="email" id="email" th:field="*{email}"><br><br>
+    <input type="submit" value="Create">
+    <a th:href="@{/students}">Back</a>
+</form>
+</body>
+</html>
